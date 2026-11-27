@@ -1,0 +1,24 @@
+{
+  "centered_x": {
+    "facts": [
+      {"key":"sphere.diameter","value":90,"source":"user","evidence":"Контрольна задача: сфера Ø90."},
+      {"key":"cylinder.diameter","value":60,"source":"user","evidence":"Контрольна задача: циліндр Ø60."},
+      {"key":"cylinder.length","value":100,"source":"user","evidence":"Довжина циліндра 100 мм."},
+      {"key":"cylinder.axis","value":"x","source":"user","evidence":"Торці (−50,0,0), (50,0,0)."},
+      {"key":"cylinder.offset","value":[0,0,0],"source":"user","evidence":"Середина циліндра збігається з центром сфери O=(0,0,0)."},
+      {"key":"views","value":["front","top"],"source":"user","evidence":"Фронтальна й горизонтальна проєкції."}
+    ]
+  },
+  "left_aligned_y": {
+    "facts": [
+      {"key":"sphere.diameter","value":90,"source":"user","evidence":"Контроль: сфера Ø90."},
+      {"key":"cylinder.diameter","value":60,"source":"user","evidence":"Контроль: циліндр Ø60."},
+      {"key":"cylinder.length","value":100,"source":"user","evidence":"Контроль: довжина 100 мм."},
+      {"key":"cylinder.axis","value":"y","source":"user","evidence":"Контроль: вісь перпендикулярна фронтальній площині."},
+      {"key":"front.alignment","value":"left_edges","source":"user","evidence":"У контрольній задачі явно задане суміщення лівих країв; це не незалежне читання фото."},
+      {"key":"front.height_offset","value":0,"source":"user","evidence":"Контроль: центри на одній висоті."},
+      {"key":"top.depth_offset","value":0,"source":"user","evidence":"Контроль: центр сфери на рівні середини довжини циліндра."},
+      {"key":"views","value":["front","top"],"source":"user","evidence":"Потрібні лише дві проєкції."}
+    ]
+  }
+}

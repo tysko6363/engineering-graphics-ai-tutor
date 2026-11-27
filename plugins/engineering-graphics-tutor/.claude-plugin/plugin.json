@@ -1,0 +1,17 @@
+{
+  "name": "engineering-graphics-tutor",
+  "description": "Розв'язує задачі інженерної графіки та нарисної геометрії детермінованим рушієм: проєкції, перерізи, перетини поверхонь, точні побудови за метою, креслення A4/A3 у PDF/SVG. Перевіряє правки користувача точною арифметикою і відхиляє хибні з обчисленим значенням. Не потребує жодного API-ключа.",
+  "version": "0.3.0",
+  "author": {
+    "name": "Rostyk"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering-graphics",
+    "descriptive-geometry",
+    "technical-drawing",
+    "projections",
+    "cad",
+    "geometry"
+  ]
+}

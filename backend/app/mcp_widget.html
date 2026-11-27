@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Креслення · Інженерна графіка</title>
+<style>
+  :root{color-scheme:light;--bg:#fff;--text:#173644;--panel:#eef5f7;--ink:#264e59;--accent:#006b70;--plane:#375c99;--thin:#586f7a;--selected:#a43f00;--error:#a52c1b}
+  :root[data-theme="dark"]{color-scheme:dark;--bg:#202123;--text:#eef5f7;--panel:#28353b;--ink:#d2e5ed;--accent:#6ee5d7;--plane:#a9c8ff;--thin:#a2b8c5;--selected:#ffb778;--error:#ff9b89}
+  @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--bg:#202123;--text:#eef5f7;--panel:#28353b;--ink:#d2e5ed;--accent:#6ee5d7;--plane:#a9c8ff;--thin:#a2b8c5;--selected:#ffb778;--error:#ff9b89}}
+  *{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--text);font:15px system-ui}
+  #ui-build{font:12px system-ui;color:var(--text)} #open-sheet{border:1px solid var(--accent);color:var(--accent);background:var(--bg);font-weight:650}
+  h2,h3,p{margin:.45rem 0}button,input{font:inherit}button{padding:.35rem .65rem;border-radius:6px;cursor:pointer}
+  button:disabled{cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:.55rem 0}
+  svg{display:block;width:100%;background:var(--panel);color:var(--text);border-radius:8px}
+  .outline{fill:none;stroke:var(--ink);stroke-width:2}.result{stroke:var(--accent)}.plane{stroke:var(--plane);fill:#527fbc18}
+  .construction,.guide,.hidden{stroke:var(--thin)}.hidden{stroke-dasharray:5 4}.construction,.guide,.hatch{stroke-width:1}.hatch{stroke:var(--thin)}.center{stroke-dasharray:12 4 2 4}
+  #svg text{fill:var(--text);stroke:none;font:13px system-ui}.target{cursor:pointer}.selected{stroke:var(--selected)!important;stroke-width:4!important}
+  .mark{fill:var(--accent);stroke:var(--panel);stroke-width:1}#notice{color:var(--error)}#selection{min-height:1.4em}
+  [hidden]{display:none!important}li{margin:.2rem 0}#file{max-width:100%}
+  #svg{touch-action:none} .muted{opacity:.48}.fresh{stroke:var(--accent)}
+  .mark[data-prior]:not(.selected){opacity:.45}
+  #point-list{max-width:100%}
+  .mono .outline,.mono .selected,.mono .fresh{stroke:var(--ink)!important}.mono .mark{fill:var(--ink)}
+  .label-leader{stroke:var(--thin);stroke-width:.8;pointer-events:none}.point-label{pointer-events:none}
+  #sheet-preview svg{max-height:none;border:1px solid #c3cdd0;background:white;border-radius:0}
+  @media screen{#sheet-preview .sheet-highlight{stroke:#007d82}}
+  @media print{#sheet-preview .manual-overlay{display:none}}
+  .sheet-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  .sheet-fields label{display:grid;gap:3px}.sheet-fields input,.sheet-fields select{min-width:0;max-width:100%}
+  #sheet-lines{max-height:190px;overflow:auto}
+  @media print{
+    body>*:not(#sheet),#sheet>*:not(#sheet-preview){display:none!important}
+    body{margin:0;padding:0}#sheet-preview svg{display:block;width:var(--paper-width);height:var(--paper-height);max-height:none;border:0}
+  }
+</style>
+<style id="paper-page"></style>
+</head>
+<body>
+<h2>Інженерна графіка — точний рушій</h2>
+<p id="ui-build">Build <code>__TUTOR_UI_BUILD__</code></p>
+<p id="status" role="status">Очікуємо дані задачі…</p>
+<p id="notice" role="alert"></p>
+<p id="illustration-note" role="note" hidden></p>
+<details id="condition-review" hidden><summary>Перевірка вихідних умов</summary><p id="condition-status"></p><ul id="condition-facts"></ul></details>
+<details id="correction" hidden><summary>Перевірка правки</summary><p id="correction-status"></p><ul id="correction-entries"></ul><ul id="correction-changes"></ul></details>
+<button id="retry-scene" type="button" hidden>Повторно завантажити креслення</button>
+<details id="analysis" hidden>
+  <summary>Додати нові ракурси (необов’язково)</summary>
+  <p>Фото з поточного повідомлення не потрібно додавати повторно.</p>
+  <label>Нові фото (до 4, кожне до 4 МіБ) <input id="file" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+  <button id="share-photos" disabled>Передати фото в розмову</button>
+  <p id="photo-hint">Нові ракурси можна також додати наступним повідомленням у цьому чаті.</p>
+</details>
+<details id="route-diagnostics" hidden><summary>Діагностика обробки</summary><p id="route-status"></p></details>
+<section id="drawing" hidden>
+  <div class="row">
+    <button id="start">На початок</button><button id="prev">Назад</button><button id="next">Далі</button><button id="full">Повне креслення</button>
+    <button id="minus" aria-label="Зменшити масштаб">−</button><output id="zoom">100%</output>
+    <button id="plus" aria-label="Збільшити масштаб">+</button><button id="expand" hidden>Розгорнути</button>
+    <button id="open-sheet">Показати готовий аркуш</button>
+    <button id="save-step" hidden>Завантажити CAD (STEP)</button>
+  </div>
+  <div class="row">
+    <label>Вигляд <select id="view"><option value="all">Усі вигляди</option><option value="front">Фронтальний</option><option value="top">Зверху</option><option value="right">Профільний</option><option value="section" hidden>Розріз A–A</option><option value="isometric" hidden>Ізометрія</option><option value="dimetric" hidden>Диметрія</option><option value="aux1" hidden>Додаткова Π₄</option><option value="aux2" hidden>Додаткова Π₅</option><option value="development" hidden>Розгортка</option></select></label>
+    <label>Режим <select id="drawing-mode"><option value="lesson">Навчальна побудова</option><option value="clean">Чистове креслення</option><option value="helpers">Усі допоміжні лінії</option><option value="current">Тільки поточний крок</option></select></label>
+    <label><input type="checkbox" id="all-labels"> Усі позначення</label>
+    <label><input type="checkbox" id="mono"> Монохром</label>
+    <button id="reset-view" type="button">Скинути огляд</button>
+  </div>
+  <svg id="svg" role="group" aria-label="Три ортогональні вигляди"></svg>
+  <h3 id="step"></h3><p id="explanation"></p>
+  <p id="selection" aria-live="polite"></p>
+  <label>Вибрати точку <select id="point-list"></select></label>
+  <details><summary>Для ватману</summary><p id="tools"></p><ol id="paper"></ol></details>
+  <details id="planning" hidden><summary>План геометричного розв’язання</summary><ol id="planning-steps"></ol></details>
+  <details id="objective" hidden><summary>Натуральна величина</summary><p id="objective-note"></p><ul id="objective-checks"></ul></details>
+  <details id="transforms" hidden><summary>Заміна площин проєкцій</summary><ol id="transform-steps"></ol></details>
+  <details id="development" hidden><summary>Розгортка поверхні</summary><p id="development-note"></p></details>
+  <details id="hatching" hidden><summary>Штрихування матеріалу</summary><p id="hatching-note"></p></details>
+  <details><summary>Точні результати</summary><ul id="outputs"></ul></details>
+</section>
+<section id="sheet" hidden>
+  <div class="row"><h3>Готове креслення на ватмані</h3><button id="close-sheet">До побудови</button></div>
+  <form id="sheet-form">
+    <div class="sheet-fields">
+      <label>Профіль<select name="profile"><option value="coursework">Навчальний чистовий</option><option value="construction">З допоміжними побудовами</option><option value="custom">Користувацький</option></select></label>
+      <label>Формат<select name="format"><option>A4</option><option>A3</option><option>A2</option><option>A1</option></select></label>
+      <label>Орієнтація<select name="orientation"><option value="landscape">Альбомна</option><option value="portrait">Книжкова</option></select></label>
+      <label>Масштаб<input name="scale" value="1:2" required></label>
+      <label>Назва роботи<input name="title" value="Інженерна графіка" maxlength="96"></label>
+      <label>Студент<input name="student" maxlength="96"></label><label>Група<input name="group" maxlength="96"></label>
+      <label>Допоміжні лінії<select name="helpers"><option value="">За профілем</option><option value="true">Зберегти</option><option value="false">Приховати</option></select></label>
+      <label>Основний напис<select name="title_position"><option value="bottom-right">Унизу праворуч</option><option value="bottom-left">Унизу ліворуч</option></select></label>
+      <label>Ліве поле, мм<input name="left" type="number" min="5" max="40" step=".1" value="20" required></label>
+      <label>Верхнє поле, мм<input name="top" type="number" min="5" max="40" step=".1" value="5" required></label>
+      <label>Праве поле, мм<input name="right" type="number" min="5" max="40" step=".1" value="5" required></label>
+      <label>Нижнє поле, мм<input name="bottom" type="number" min="5" max="40" step=".1" value="5" required></label>
+      <label>Основна лінія, мм<input name="main_width" type="number" min=".1" max="2" step=".01" value=".5" required></label>
+      <label>Тонка лінія, мм<input name="thin_width" type="number" min=".1" max="2" step=".01" value=".18" required></label>
+      <label>Невидимі лінії<select name="hidden_pattern"><option value="short">Короткий штрих</option><option value="long">Довгий штрих</option></select></label>
+      <label>Позначення<select name="label_style"><option value="projection">З індексом вигляду</option><option value="original">Вихідні назви</option></select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" name="views" value="front" checked> Фронтальний</label>
+      <label><input type="checkbox" name="views" value="top" checked> Зверху</label>
+      <label><input type="checkbox" name="views" value="right" checked> Профільний</label>
+      <label id="section-sheet-option" hidden><input type="checkbox" name="views" value="section" disabled> Розріз A–A</label>
+  <label id="isometric-sheet-option" hidden><input type="checkbox" name="views" value="isometric" disabled> Ізометрія</label>
+  <label id="dimetric-sheet-option" hidden><input type="checkbox" name="views" value="dimetric" disabled> Диметрія</label>
+  <label id="aux1-sheet-option" hidden><input type="checkbox" name="views" value="aux1" disabled> Додаткова Π₄</label>
+  <label id="aux2-sheet-option" hidden><input type="checkbox" name="views" value="aux2" disabled> Додаткова Π₅</label>
+  <label id="development-sheet-option" hidden><input type="checkbox" name="views" value="development" disabled> Розгортка</label>
+      <label><input type="checkbox" name="dimensions" checked> Габаритні розміри</label>
+      <button id="generate-sheet" type="button">Сформувати аркуш</button>
+    </div>
+  </form>
+  <p>Вимоги методички можна передати в чат і застосувати до аркуша після перевірки.</p>
+  <p id="sheet-notice" role="status"></p>
+  <div id="sheet-preview" aria-label="Попередній перегляд аркуша"></div>
+  <div id="sheet-actions" class="row" hidden>
+    <button id="save-pdf">Завантажити PDF</button><button id="save-svg">Завантажити SVG</button><button id="print-sheet">Друк 100%</button>
+    <label>Крок перенесення<select id="sheet-step"></select></label>
+    <label>Операція<select id="sheet-operation"></select></label>
+    <label>Вимірювання<select id="sheet-ruler"><option value="off">Вимкнено</option><option value="distance">Лінійка · дві точки</option><option value="angle">Кут · три точки</option></select></label>
+  </div>
+  <p id="sheet-tool"></p><ol id="sheet-lines"></ol>
+  <output id="sheet-measure" aria-live="polite"></output>
+</section>
+<script>
+"use strict";
+/* INSERT_LABEL_LAYOUT */
+const $ = id => document.getElementById(id);
+const ns = "http://www.w3.org/2000/svg";
+let sequence = 0, hostOrigin = "*", host = {}, task = null, index = 0, zoom = 1, selection = "", busy = false;
+let sheetData = null, pan = [0,0], drawingBox = [0,0,1,1];
+let cadStep = null;
+const pending = new Map();
+const localViewer = window.parent === window && /^\/viewer\/[\w-]+\/\d+$/.test(location.pathname);
+let bridgeReady = false, lastDelivery = 0;
+let unpacking;
+let sceneRef = null, recoveryPending = false;
+const attempted = new Set();
+let startupTimer;
+const hasDrawingStatus = value => ["solved","illustration"].includes(value?.status);
+function post(message) { window.parent.postMessage({jsonrpc:"2.0", ...message}, hostOrigin); }
+function rpc(method, params, timeout = 85000) {
+  return new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("Хост не відповів.")); }, timeout);
+    pending.set(id, {resolve, reject, timer});
+    post({id, method, params});
+  });
+}
+function setHost(context) {
+  host = {...host, ...context};
+  if (host.theme === "light" || host.theme === "dark") document.documentElement.dataset.theme = host.theme;
+  document.body.classList.toggle("fullscreen",host.displayMode === "fullscreen");
+  $("expand").hidden = !host.availableDisplayModes?.includes("fullscreen");
+  $("expand").textContent = host.displayMode === "fullscreen" ? "Згорнути" : "Розгорнути";
+}
+window.addEventListener("message", event => {
+  if (event.source !== window.parent || (hostOrigin !== "*" && event.origin !== hostOrigin)) return;
+  const msg = event.data;
+  if (msg?.jsonrpc !== "2.0") return;
+  if (msg.id !== undefined && pending.has(msg.id)) {
+    const item = pending.get(msg.id);
+    pending.delete(msg.id);
+    clearTimeout(item.timer);
+    if (msg.id === 1 && event.origin !== "null") hostOrigin = event.origin;
+    if (msg.error) item.reject(new Error(msg.error.message)); else item.resolve(msg.result);
+  } else if (msg.method === "ui/notifications/tool-result") void accept(msg.params);
+  else if (msg.method === "ui/notifications/tool-input" && !task?.scene) {
+    rememberScene(msg.params?.arguments);
+    waitForResult();
+  }
+  else if (msg.method === "ui/notifications/host-context-changed") setHost(msg.params);
+  else if (msg.method === "ping" && msg.id !== undefined) post({id:msg.id, result:{}});
+});
+function normalizeResult(payload, structuredContent) {
+  const candidates = [payload?.mcp_tool_result, payload?.call_tool_result, payload].filter(Boolean);
+  const envelope = candidates.find(candidate => candidate.structuredContent?.task_id || candidate.isError);
+  const snapshot = envelope?.structuredContent ?? structuredContent ?? (payload?.task_id ? payload : null);
+  const metadata = candidates.find(candidate => candidate._meta)?._meta;
+  return {...envelope, structuredContent:snapshot, _meta:envelope?._meta ?? metadata};
+}
+
+function rememberScene(reference) {
+  if (typeof reference?.task_id !== "string" || !reference.task_id) return;
+  if (sceneRef?.task_id === reference.task_id && Number.isInteger(sceneRef.revision)
+      && (!Number.isInteger(reference.revision) || reference.revision < sceneRef.revision)) return;
+  sceneRef = {task_id:reference.task_id};
+  if (Number.isInteger(reference.revision)) sceneRef.revision = reference.revision;
+}
+
+function missingScene() {
+  if (task?.scene || (task && !hasDrawingStatus(task))) return;
+  $("status").textContent = "Дані креслення не надійшли до картки.";
+  $("notice").textContent = sceneRef
+    ? "Спробуйте завантажити креслення ще раз або відкрийте локальний переглядач із відповіді."
+    : "Попросіть у чаті повторно відкрити креслення або дати посилання на локальний переглядач.";
+  $("retry-scene").hidden = !sceneRef;
+}
+
+async function recoverScene() {
+  if (!sceneRef || recoveryPending || task?.scene) return;
+  const reference = sceneRef;
+  attempted.add(JSON.stringify(reference));
+  recoveryPending = true;
+  $("retry-scene").hidden = true;
+  $("status").textContent = "Завантажуємо збережене креслення…";
+  $("notice").textContent = "";
+  let timeout;
+  try {
+    const result = !bridgeReady && window.openai?.callTool
+      ? await Promise.race([window.openai.callTool("tutor_widget_scene", reference),
+          new Promise((_, reject) => { timeout = setTimeout(reject, 8000); })])
+      : await rpc("tools/call", {name:"tutor_widget_scene", arguments:reference}, 8000);
+    if (!task?.scene && reference.task_id === sceneRef?.task_id
+        && (reference.revision == null || reference.revision === sceneRef.revision)) {
+      await accept(result);
+    }
+  } catch {
+    // The retry button remains available if the host rejects this call.
+  } finally {
+    clearTimeout(timeout);
+    recoveryPending = false;
+    missingScene();
+  }
+}
+
+function scheduleRecovery() {
+  if (!localViewer && sceneRef && !attempted.has(JSON.stringify(sceneRef)) && !task?.scene
+      && (!task || hasDrawingStatus(task)) && (bridgeReady || window.openai?.callTool)) {
+    void recoverScene();
+  } else if (!recoveryPending) {
+    missingScene();
+  }
+}
+function waitForResult(delay = sceneRef ? 1200 : 6500) {
+  if (localViewer || task?.scene || (task && !hasDrawingStatus(task))) return;
+  clearTimeout(startupTimer);
+  startupTimer = setTimeout(scheduleRecovery, delay);
+}
+$("retry-scene").onclick = recoverScene;
+
+async function accept(payload) {
+  const envelope = normalizeResult(payload);
+  if (envelope?.isError) {
+    $("notice").textContent = envelope.content?.[0]?.text || "Помилка інструмента.";
+    return;
+  }
+  let next = envelope?.structuredContent;
+  if (!next?.task_id) return;
+  if (task?.task_id === next.task_id && next.revision < task.revision) return;
+  const {scene_gzip, ...snapshot} = next;
+  next = snapshot;
+  const packedScene = envelope._meta?.scene_gzip || scene_gzip;
+  const sameResult = value => value?.task_id === next.task_id && value.revision === next.revision;
+  if ((sameResult(unpacking) || (sameResult(task) && task.scene))
+      && !next.scene && !packedScene && !envelope._meta?.sheet) return;
+  rememberScene(next);
+  const delivery = ++lastDelivery;
+  if (!next.scene && packedScene) {
+    const source = unpacking = next;
+    try {
+      const bytes = Uint8Array.from(atob(packedScene), c => c.charCodeAt(0));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      next = {...next, scene: await new Response(stream).json()};
+    } catch {
+      if (delivery !== lastDelivery) return;
+    } finally {
+      if (unpacking === source) unpacking = undefined;
+    }
+  }
+  if (delivery !== lastDelivery) return;
+  if (task?.task_id !== next.task_id || task.revision !== next.revision) {
+    if(task?.task_id!==next.task_id)$("view").value="all";
+    index = next.scene?.initial_step ?? 0; zoom = 1; selection = "";
+    pan = [0,0]; sheetData = null; $("sheet").hidden = true;
+    $("sheet-preview").replaceChildren(); $("sheet-actions").hidden = true;
+    $("sheet-tool").textContent=""; $("sheet-lines").replaceChildren();
+    $("file").value = ""; $("analysis").open=false;
+  }
+  const changedTask = task?.task_id !== next.task_id;
+  task = next;
+  const review=task.condition_review;
+  $("illustration-note").hidden=task.status!=="illustration";
+  $("illustration-note").textContent=task.status==="illustration"
+    ? "Прийняті припущення: "+(review?.assumptions||[]).map(f=>f.evidence).join(" ") : "";
+  $("condition-review").hidden=!review && !task.scene;
+  $("condition-status").textContent=review?.message || "Перевірено обчислення за переданими параметрами; відповідність вихідному фото не перевірена.";
+  $("condition-facts").replaceChildren(...(review?.facts||[]).map(fact=>{
+    const item=document.createElement("li");
+    const names={"sphere.diameter":"Діаметр сфери","cylinder.diameter":"Діаметр циліндра","cylinder.length":"Довжина циліндра",
+      "cylinder.axis":"Напрям осі","cylinder.offset":"Відносне положення центрів","front.alignment":"Суміщення на фронтальній проєкції",
+      "front.height_offset":"Різниця висот","top.depth_offset":"Зміщення за глибиною","views":"Проєкції",
+      "front.side":"Сторона розташування","front.cylinder_shape":"Форма фронтальної проєкції"};
+    const sources={user:"умова користувача",dimension:"розмір на рисунку",explicit_relation:"явно заданий зв’язок",assumption:"припущення",unknown:"невідомо"};
+    item.textContent=(names[fact.key]||fact.key)+": "+JSON.stringify(fact.value)+" — "+sources[fact.source]+". "+fact.evidence;
+    return item;
+  }));
+  if(review && !["conditions_checked","illustration"].includes(review.status)) $("condition-review").open=true;
+  const fix=task.correction;
+  $("correction").hidden=!fix;
+  if(fix){
+    const titles={applied:"Правку застосовано, побудову перераховано",confirmed:"Твердження підтверджено рушієм",
+      refuted:"Правку відхилено: суперечить перевіреній геометрії",
+      clarify:"Правку не застосовано: бракує даних",unsupported:"Правку не застосовано: не підтримується"};
+    $("correction-status").textContent=(titles[fix.status]||fix.status)+". "+fix.message;
+    const verdicts={accepted:"прийнято",refuted:"відхилено",clarify:"потрібне уточнення",unsupported:"не підтримується"};
+    $("correction-entries").replaceChildren(...(fix.entries||[]).map(e=>{
+      const item=document.createElement("li");
+      item.textContent=`${e.subject} — ${verdicts[e.status]||e.status}. ${e.reason}`
+        +(e.claimed!=null?` Твердження: ${JSON.stringify(e.claimed)}.`:"")
+        +(e.actual!=null?` Рушій: ${JSON.stringify(e.actual)}.`:"")
+        +(e.teaching?` Метод: ${e.teaching}`:"");
+      return item;
+    }));
+    $("correction-changes").replaceChildren(...(fix.changes||[]).map(c=>{
+      const item=document.createElement("li");
+      item.textContent=`${c.name}: ${JSON.stringify(c.before)} → ${JSON.stringify(c.after)}`;
+      return item;
+    }));
+    if(fix.status!=="applied")$("correction").open=true;
+  }
+  if (changedTask && task.scene?.preferred_views) {
+    $("all-labels").checked=true;
+    document.querySelectorAll('input[name="views"]').forEach(input => {
+      input.checked = task.scene.preferred_views.includes(input.value);
+    });
+  }
+  // A template's sheet (threaded joints) comes with its own format and views: the form starts from them.
+  if (changedTask && task.scene?.sheet_defaults) fillSheetOptions(task.scene.sheet_defaults);
+  if (task.scene || !hasDrawingStatus(task)) {
+    clearTimeout(startupTimer);
+    $("retry-scene").hidden = true;
+  }
+  if (!localViewer && task.scene && window.openai?.setWidgetState) {
+    const old = window.openai.widgetState;
+    const saved = old?.privateContent?.sceneRef;
+    if (saved?.task_id !== task.task_id || saved?.revision !== task.revision) {
+      try {
+        Promise.resolve(window.openai.setWidgetState({...old, privateContent:{...old?.privateContent, sceneRef}}))
+          .catch(() => {});
+      } catch {
+        // The bridge can still reload the drawing from the current tool input.
+      }
+    }
+  }
+  cadStep = envelope._meta?.cad_step || null;
+  $("save-step").hidden = !cadStep;
+  const unchanged = task.correction && !["applied","confirmed"].includes(task.correction.status);
+  $("status").textContent = task.scene && !unchanged ? "Результат геометричного рушія. "+task.message : task.message;
+  $("notice").textContent = "";
+  updateControls();
+  render();
+  sendSelection();
+  if (envelope._meta?.sheet) {
+    fillSheetOptions(envelope._meta.sheet_options);
+    showSheet(envelope._meta.sheet);
+  }
+  if (!task.scene && hasDrawingStatus(task)) waitForResult();
+}
+function updateControls() {
+  $("analysis").hidden = !task || !["draft","solved","illustration"].includes(task.status);
+  const route=task?.diagnostics;
+  $("route-diagnostics").hidden=!route;
+  if(route){
+    const source={visible_in_chat:"модель повідомила, що бачить фото в чаті",read_from_tool:"модель повідомила, що бачить фото з інструмента",
+      unavailable:"модель повідомила, що фото недоступне",unknown:"видимість для моделі невідома"};
+    $("route-status").textContent=`${source[route.model_image_report]}. Передавання: ${route.mechanism}. `+
+      `Файлів передано інструменту: ${route.files_supplied}; прочитано: ${route.files_read}. Рушій: ${route.solver}; стан: ${route.outcome}.`;
+  }
+  $("share-photos").disabled = busy || !$("file").files.length || !window.openai?.uploadFile || !window.openai?.setWidgetState;
+  $("file").disabled = busy;
+  const available=new Set((task?.scene?.steps?.at(-1)?.views||[]).map(v=>v.id));
+  for(const name of ["section","isometric","dimetric","aux1","aux2","development"]){
+    const has=available.has(name);
+    $("view").querySelector(`[value="${name}"]`).hidden=!has;
+    if(!has && $("view").value===name)$("view").value="all";
+    const container=$(`${name}-sheet-option`), check=container.querySelector("input");
+    if(has && check.disabled) check.checked=true;
+    check.disabled=!has;
+    container.hidden=!has;
+  }
+}
+function element(tag, attrs, text) {
+  const item = document.createElementNS(ns, tag);
+  for (const [key,value] of Object.entries(attrs)) item.setAttribute(key,String(value));
+  if (text) item.textContent = text;
+  return item;
+}
+function sendSelection() {
+  if (!task || !bridgeReady) return;
+  const frame = task.scene?.steps[index];
+  const context = {task_id:task.task_id, revision:task.revision, status:task.status, message:task.message,
+    outputs:task.outputs, step:frame ? index+1 : null, object_id:selection, title:frame?.title};
+  void rpc("ui/update-model-context",{structuredContent:context}).catch(() => {});
+}
+function pick(item,id,label) {
+  item.classList.add("target");
+  item.setAttribute("tabindex","0");
+  item.setAttribute("role","button");
+  item.setAttribute("aria-label",label);
+  if (selection === id) item.classList.add("selected");
+  function choose() {
+    selection=id; highlight(item); $("point-list").value=item.dataset.point?id:""; sendSelection();
+  }
+  function highlight(target) {
+    $("svg").querySelectorAll(".selected").forEach(node=>node.classList.remove("selected"));
+    if (target) {
+      target.classList.add("selected");
+      if (target.dataset.point) $("svg").querySelectorAll("[data-point]").forEach(node=>{
+        if (node.dataset.point===target.dataset.point) node.classList.add("selected");
+      });
+    }
+    $("selection").textContent=target?.dataset.detail || "";
+  }
+  item.dataset.object=id;
+  item.dataset.detail=label;
+  item.addEventListener("pointerenter",()=>highlight(item));
+  item.addEventListener("pointerleave",()=>highlight([...$("svg").querySelectorAll("[data-object]")].find(node=>node.dataset.object===selection)));
+  item.addEventListener("click",choose);
+  item.addEventListener("keydown",event => {
+    if (event.key === "Enter" || event.key === " ") {event.preventDefault(); choose();}
+  });
+}
+function render() {
+  const scene = task?.scene;
+  $("drawing").hidden = !$("sheet").hidden || !scene?.steps?.length;
+  if (!scene?.steps?.length) return;
+  const mode=$("drawing-mode").value, chosen=$("view").value;
+  const frame=scene.steps[index], final=scene.steps.at(-1), svg=$("svg");
+  const previous=scene.steps[index-1], single=chosen!=="all";
+  const W=Math.max(260,$("drawing").clientWidth||360), H=Math.min(680,Math.round(W*(single ? .75 : .95)));
+  const preferred=scene.preferred_views || final.views.map(v=>v.id);
+  const active=id=>single?id===chosen:preferred.includes(id);
+  const paired=!single && !preferred.includes("right") && !preferred.includes("section");
+  const cellW=single||paired?W:W/2, cellH=single?H:H/2;
+  const first=scene.scheme==="first-angle";
+  const row=id => single ? 0 : (id==="top"||id==="section") ? Number(first) : Number(!first);
+  const col=id => single||paired ? 0 : (id==="right"||id==="section") ? Number(!first) : Number(first);
+  const bounds={x:[Infinity,-Infinity],z:[Infinity,-Infinity],side:[Infinity,-Infinity],plan:[Infinity,-Infinity],cutX:[Infinity,-Infinity],cutY:[Infinity,-Infinity]};
+  function add(key,v) { bounds[key][0]=Math.min(v,bounds[key][0]); bounds[key][1]=Math.max(v,bounds[key][1]); }
+  for (const view of [...final.views,...frame.views].filter(view=>active(view.id))) {
+    for (const p of [...view.marks.map(m=>m.at), ...view.strokes.flatMap(s=>s.points)]) {
+      add(view.id==="section" ? "cutX" : view.id==="right" ? "side" : "x",p.x);
+      add(view.id==="section" ? "cutY" : view.id==="top" ? "plan" : "z",p.y);
+    }
+  }
+  const span=k=>Math.max(1,bounds[k][1]-bounds[k][0]), center=k=>Number.isFinite(bounds[k][0])?(bounds[k][0]+bounds[k][1])/2:0;
+  const used=single?(chosen==="front"?["x","z"]:chosen==="top"?["x","plan"]:chosen==="section"?["cutX","cutY"]:["side","z"]):null;
+  const scale=single ? Math.min(36,(cellW-46)/span(used[0]),(cellH-57)/span(used[1]))
+    : Math.min(36,(cellW-28)/span("x"),(cellW-28)/span("side"),(cellH-43)/span("z"),(cellH-43)/span("plan"),(cellW-28)/span("cutX"),(cellH-43)/span("cutY"));
+  const titles={front:"Π₂ · Фронтальна проєкція",top:"Π₁ · Горизонтальна проєкція",right:"Π₃ · Профільна проєкція",section:"Розріз A–A"};
+  const map=(id,p)=>[(col(id)+.5)*cellW+(p.x-center(id==="section"?"cutX":id==="right"?"side":"x"))*scale,
+                     (row(id)+.5)*cellH+12+(p.y-center(id==="section"?"cutY":id==="top"?"plan":"z"))*scale];
+  svg.replaceChildren();
+  drawingBox=[(W-W/zoom)/2+pan[0],(H-H/zoom)/2+pan[1],W/zoom,H/zoom];
+  svg.setAttribute("viewBox",drawingBox.join(" "));
+  svg.style.aspectRatio=W+"/"+H;
+  const front=frame.views.find(view=>view.id==="front");
+  if (!single && mode!=="clean" && mode!=="current" && (frame.guides||mode==="helpers") && front) {
+    const top=frame.views.find(view=>view.id==="top" && active(view.id)), right=frame.views.find(view=>view.id==="right" && active(view.id));
+    if (top && right && front.marks.length) {
+      const midX=(col("right")+.5)*cellW, midY=(row("top")+.5)*cellH+12, length=Math.min(95,cellH/3);
+      svg.append(element("line",{class:"outline guide",x1:midX-length,x2:midX+length,y1:midY+length,y2:midY-length}));
+    }
+    front.marks.filter(mark=>mark.role!=="annotation" && (!frame.guide_labels||frame.guide_labels.includes(mark.label))).forEach(mark=>{
+      const [x,y]=map("front",mark.at), t=top?.marks.find(p=>p.label===mark.label), r=right?.marks.find(p=>p.label===mark.label);
+      if (t && !r) {
+        const [,ty]=map("top",t.at);
+        svg.append(element("line",{class:"outline guide",x1:x,x2:x,y1:y,y2:ty}));
+      } else if (t && r) {
+        const [,ty]=map("top",t.at),[rx]=map("right",r.at);
+        svg.append(element("polyline",{class:"outline guide",points:`${x},${y} ${x},${ty} ${rx},${ty} ${rx},${y} ${x},${y}`}));
+      }
+    });
+  }
+  if (!single && mode!=="clean") for (const line of frame.projectors||[]) {
+    if (!active(line.from_view) || !active(line.to_view)) continue;
+    const [x1,y1]=map(line.from_view,line.start),[x2,y2]=map(line.to_view,line.end);
+    svg.append(element("line",{class:"outline guide fresh",x1,y1,x2,y2}));
+  }
+  for (const view of frame.views.filter(view=>active(view.id))) {
+    const x0=col(view.id)*cellW,y0=row(view.id)*cellH;
+    const prev=previous?.views.find(item=>item.id===view.id), segments=[];
+    const oldStrokes=new Set(prev?.strokes.map(line=>JSON.stringify(line))||[]);
+    const oldMarks=new Set(prev?.marks.map(mark=>mark.label)||[]);
+    svg.append(element("text",{x:x0+8,y:y0+17},titles[view.id]));
+    const older=mode==="helpers" && !view.strokes.some(line=>line.role==="construction")
+      ? scene.steps.slice(0,index).reverse().map(step=>step.views.find(v=>v.id===view.id)?.strokes.filter(s=>s.role==="construction"))
+        .find(lines=>lines?.length) || [] : [];
+    [...view.strokes,...older].forEach((line,i)=>{
+      const fresh=!oldStrokes.has(JSON.stringify(line));
+      if ((mode==="clean" && line.role==="construction") || (mode==="current" && !fresh)) return;
+      const path=line.points.map(p=>map(view.id,p));
+      for (let j=1;j<path.length;j++) segments.push([path[j-1],path[j]]);
+      const node=element(line.closed?"polygon":"polyline",{class:`outline ${line.role}${line.hidden?" hidden":""}`,
+        points:path.map(p=>p.join(",")).join(" ")});
+      if (mode==="lesson" && index>0) node.classList.add(fresh?"fresh":"muted");
+      const role={construction:"допоміжна",result:"результат",plane:"площина",center:"вісь",given:"задана",hatch:"штрихування"}[line.role]||"лінія";
+      if(i<view.strokes.length) pick(node,`${view.id}:strokes:${i}`,`${titles[view.id]} · лінія ${i+1} · ${line.hidden?"невидима":role}`);
+      svg.append(node);
+    });
+    const labels = new Map();
+    view.marks.forEach((mark,i)=>{
+      const fresh=!oldMarks.has(mark.label);
+      if ((mode==="clean" && (mark.role==="construction" || (mark.role==="annotation" && mark.label!=="l") || /^G\d+/.test(mark.label))) || (mode==="current" && !fresh)) return;
+      const [cx,cy]=map(view.id,mark.at), node=element("circle",{class:"mark",cx,cy,r:3.3,"data-point":mark.label});
+      if(mode==="lesson" && !fresh)node.dataset.prior="";
+      const key=`${cx.toFixed(3)},${cy.toFixed(3)}`, group=labels.get(key)||{at:[cx,cy],names:[],priority:0};
+      const match=/^P(\d+)([AB])$/.exec(mark.label);
+      const marks={front:"₂",top:"₁",right:"₃",aux1:"₄",aux2:"₅"};
+      const label=(match?String(Number(match[1]))+(match[2]==="B"?"′":""):mark.label)+(mark.role==="annotation"?"":marks[view.id]||"");
+      group.names.push(label);
+      group.priority=Math.max(group.priority,(match&&[1,4,7,10].includes(Number(match[1]))?4:match?1:3)+(fresh?1:0));
+      labels.set(key,group);
+      pick(node,`${view.id}:marks:${i}`,`${titles[view.id]} · точка ${mark.label} (${Number(mark.at.x.toFixed(2))}; ${Number(mark.at.y.toFixed(2))})`
+        + (match?` · ${label}, перетин твірної G${match[1]} з першим циліндром`:""));
+      if(mark.role!=="annotation") svg.append(node);
+    });
+    const ctx=document.createElement("canvas").getContext("2d");
+    ctx.font=getComputedStyle(svg.querySelector("text")).font;
+    const groups=[...labels.values()].sort((a,b)=>b.priority-a.priority).map(group=>{
+      const names=[...new Set(group.names)];
+      return {...group,text:names.join(" = ")};
+    });
+    const limit=$("all-labels").checked?Infinity:single?12:W<500?4:8;
+    for(const label of layoutLabels(groups,[x0+3,y0+22,x0+cellW-3,y0+cellH-3],segments,text=>ctx.measureText(text).width,limit)) {
+      if (label.leader) svg.append(element("line",{class:"label-leader",x1:label.at[0],y1:label.at[1],x2:label.leader[0],y2:label.leader[1]}));
+      svg.append(element("text",{class:"point-label",x:label.x,y:label.y},label.text));
+    }
+  }
+  const points=[...svg.querySelectorAll("[data-point]")];
+  const selectedPoint=points.find(node=>node.dataset.object===selection)?.dataset.point;
+  if(selectedPoint)for(const node of points)if(node.dataset.point===selectedPoint)node.classList.add("selected");
+  $("point-list").replaceChildren(new Option("—", ""),...points.map(node=>new Option(node.dataset.detail,node.dataset.object)));
+  $("point-list").value=points.some(node=>node.dataset.object===selection)?selection:"";
+  $("point-list").disabled=!points.length;
+  $("prev").disabled=index===0;
+  $("next").disabled=index===scene.steps.length-1;
+  $("zoom").textContent=`${Math.round(zoom*100)}%`;
+  $("step").textContent=`Крок ${index+1}/${scene.steps.length} · ${frame.title}`;
+  $("explanation").textContent=frame.explanation;
+  $("tools").textContent=frame.paper?.tools||"";
+  const trace=scene.planning?.trace||[];
+  $("planning").hidden=!trace.length;
+  $("planning-steps").replaceChildren(...trace.map(item=>{
+    const li=document.createElement("li");
+    li.textContent=`${item.reason} [${item.args.join(", ")} → ${item.output}; ${item.output_type}]`;
+    return li;
+  }));
+  const unfolded=scene.development;
+  $("development").hidden=!unfolded;
+  if(unfolded)$("development-note").textContent=unfolded.note;
+  const material=scene.hatching;
+  $("hatching").hidden=!material;
+  if(material)$("hatching-note").textContent=material.note;
+  const replacements=scene.transforms||[];
+  $("transforms").hidden=!replacements.length;
+  $("transform-steps").replaceChildren(...replacements.map(item=>{
+    const li=document.createElement("li");
+    li.textContent=`${item.plane} (${item.axis_label}), напрям осі [${item.axis.join(", ")}]: ${item.reason?item.reason+" ":""}${item.instruction}`;
+    return li;
+  }));
+  const goal=scene.objective, measured=scene.figure||scene.angle;
+  $("objective").hidden=!goal && !measured;
+  $("objective-note").textContent=[measured?.note,goal?.note].filter(Boolean).join(" ");
+  $("objective-checks").replaceChildren(...(scene.checks||[]).map(item=>{
+    const li=document.createElement("li");
+    const measure=item.measured_area_mm2??item.measured_degrees;
+    li.textContent=`${item.kind} на ${item.view}: ${measure===undefined?"":"виміряно "+measure.toFixed(4)+", "}`
+      +`розбіжність ${Number(item.residual).toExponential(1)}`;
+    return li;
+  }));
+  for (const [target,items] of [["paper",frame.paper?.instructions||[]],["outputs",Object.entries(task.outputs).map(([key,v])=>`${key}: ${JSON.stringify(v.exact)}`)]]) {
+    $(target).replaceChildren(...items.map(text=>{const li=document.createElement("li");li.textContent=text;return li;}));
+  }
+}
+function step(n) {index=n;selection="";$("selection").textContent="";render();sendSelection();}
+$("prev").onclick=()=>step(index-1);
+$("start").onclick=()=>step(0);
+$("next").onclick=()=>step(index+1);
+$("full").onclick=()=>step(task.scene.steps.length-1);
+$("minus").onclick=()=>{zoom=Math.max(.5,zoom-.25);render();};
+$("plus").onclick=()=>{zoom=Math.min(2,zoom+.25);render();};
+$("reset-view").onclick=()=>{pan=[0,0];zoom=1;render();};
+$("view").onchange=()=>{pan=[0,0];render();};
+$("drawing-mode").onchange=()=>{if ($("drawing-mode").value==="clean") step(task.scene.steps.length-1); else render();};
+$("all-labels").onchange=render;
+$("point-list").onchange=event=>{
+  const node=[...$("svg").querySelectorAll("[data-point]")].find(p=>p.dataset.object===event.target.value);
+  if(node)node.dispatchEvent(new MouseEvent("click"));
+};
+$("mono").onchange=()=>document.body.classList.toggle("mono",$("mono").checked);
+let dragStart;
+$("svg").addEventListener("pointerdown",event=>{
+  if (event.target.closest(".target")) return;
+  dragStart={x:event.clientX,y:event.clientY,pan:[...pan],box:[...drawingBox]};
+  $("svg").setPointerCapture(event.pointerId);
+});
+$("svg").addEventListener("pointermove",event=>{
+  if (!dragStart) return;
+  const factor=dragStart.box[2]/$("svg").clientWidth;
+  pan=[dragStart.pan[0]-(event.clientX-dragStart.x)*factor,dragStart.pan[1]-(event.clientY-dragStart.y)*factor];
+  $("svg").setAttribute("viewBox",[dragStart.box[0]+pan[0]-dragStart.pan[0],dragStart.box[1]+pan[1]-dragStart.pan[1],...dragStart.box.slice(2)].join(" "));
+});
+$("svg").addEventListener("lostpointercapture",()=>{dragStart=null;render();});
+let lastWidth=0;
+new ResizeObserver(()=>{const width=$("drawing").clientWidth;if(width&&width!==lastWidth){lastWidth=width;render();}}).observe($("drawing"));
+$("expand").onclick=async()=>{
+  try {
+    const mode=host.displayMode==="fullscreen"?"inline":"fullscreen";
+    if (host.availableDisplayModes?.includes(mode)) {
+      const response=await rpc("ui/request-display-mode",{mode});
+      setHost({displayMode:response.mode});
+    }
+  } catch(error) { $("notice").textContent=error.message; }
+};
+$("file").onchange=updateControls;
+$("share-photos").onclick=async()=>{
+  if(!task || busy || !window.openai?.uploadFile || !window.openai?.setWidgetState)return;
+  const files=[...$("file").files], id=task.task_id;
+  if(!files.length || files.length>4 || files.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||!file.size||file.size>4*1024*1024)){
+    $("notice").textContent="Виберіть до чотирьох JPG, PNG або WebP, кожне до 4 МіБ.";return;
+  }
+  busy=true;updateControls();
+  try{
+    const ids=[];
+    for(const file of files){
+      const response=await window.openai.uploadFile(file);
+      if(!response?.fileId)throw new Error("Хост не повернув ідентифікатор фото.");
+      ids.push(response.fileId);
+    }
+    const old=window.openai.widgetState;
+    window.openai.setWidgetState({modelContent:{task_id:id,revision:task.revision,photos:ids.length},
+      privateContent:{...old?.privateContent,task_id:id},imageIds:[...new Set([...(old?.privateContent?.task_id===id?old.imageIds||[]:[]),...ids])].slice(-12)});
+    $("file").value="";
+    $("notice").textContent="Фото передано хосту. Напишіть у чаті, що потрібно побудувати або уточнити.";
+  }catch{
+    $("notice").textContent="Не вдалося передати фото з картки. Прикріпіть їх до повідомлення.";
+  }finally{busy=false;updateControls();}
+};
+const sheetForm=$("sheet-form"), sheetFields=sheetForm.elements;
+function fillSheetOptions(options) {
+  for (const [key,value] of Object.entries(options||{})) {
+    if(key==="views") for(const box of sheetForm.querySelectorAll('[name="views"]')) box.checked=value.includes(box.value);
+    else if(key==="dimensions") sheetFields.dimensions.checked=value;
+    else if(sheetFields.namedItem(key)) sheetFields.namedItem(key).value=value ?? "";
+  }
+}
+let rulerPoints=[];
+function showSheet(data) {
+  const stroke="stroke stroke-width stroke-dasharray fill data-kind data-line";
+  const allowed={svg:"width height viewBox",rect:"width height fill",polyline:"points "+stroke,polygon:"points "+stroke,circle:"cx cy r "+stroke,text:"x y font-size font-family transform"};
+  const parsed=new DOMParser().parseFromString(data.svg,"image/svg+xml");
+  function copy(source) {
+    if(!Object.hasOwn(allowed,source.localName)) throw new Error("Некоректний SVG.");
+    const node=document.createElementNS(ns,source.localName);
+    for(const key of allowed[source.localName].split(" ")) if(source.hasAttribute(key)) node.setAttribute(key,source.getAttribute(key));
+    if(source.localName==="text") node.textContent=source.textContent;
+    else for(const child of source.children) node.append(copy(child));
+    return node;
+  }
+  const formats=[210,297,420,594,841];
+  if (!formats.includes(data.width)||!formats.includes(data.height)||parsed.documentElement.localName!=="svg") throw new Error("Некоректний розмір аркуша.");
+  const svg=copy(parsed.documentElement);
+  $("sheet-preview").replaceChildren(svg);
+  rulerPoints=[]; $("sheet-measure").textContent="";
+  svg.addEventListener("click",event=>{
+    const mode=$("sheet-ruler").value;
+    if(mode==="off")return;
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const n=mode==="angle"?3:2;
+    if(rulerPoints.length===n)rulerPoints=[];
+    rulerPoints.push([p.x,p.y]); redrawOverlay();
+    let result="";
+    if(rulerPoints.length===2 && n===2){
+      const [a,b]=rulerPoints, d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      result=` · ${d.toFixed(2)} мм на аркуші; ${(d/data.scale).toFixed(2)} мм у проєкції`;
+    }
+    if(rulerPoints.length===3){
+      const [a,b,c]=rulerPoints,u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]];
+      result=Math.hypot(...u)*Math.hypot(...v)>0?` · ${(Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI).toFixed(2)}°`:" · Кут невизначений";
+    }
+    $("sheet-measure").textContent="Координати на аркуші: "+rulerPoints.map(p=>"("+physical(p)+")").join(" → ")+" мм"+result;
+  });
+  $("paper-page").textContent=`@page{size:${data.width}mm ${data.height}mm;margin:0}`;
+  document.body.style.setProperty("--paper-width",data.width+"mm");
+  document.body.style.setProperty("--paper-height",data.height+"mm");
+  sheetData=data; $("sheet").hidden=false; $("sheet-actions").hidden=false;
+  $("sheet-step").replaceChildren(...data.steps.map((step,i)=>new Option(step.title,i)));
+  $("sheet-notice").textContent=`${data.width} × ${data.height} мм. Перевірте контрольний відрізок 50 мм після друку.`+
+    (data.omitted_labels?` Не вмістилося позначень: ${data.omitted_labels}. Спробуйте більший аркуш.`:"");
+  render(); showManual();
+}
+const physical=point=>point.map(n=>Number(n.toFixed(2))).join("; ");
+function showManual(){
+  const step=sheetData?.steps[$("sheet-step").selectedIndex];
+  if(!step)return;
+  $("sheet-operation").replaceChildren(...step.lines.map((line,i)=>new Option(`${i+1}. ${line.view} · ${line.tool}`,i)));
+  showOperation();
+}
+function currentOperation(){return sheetData?.steps[$("sheet-step").selectedIndex]?.lines[$("sheet-operation").selectedIndex];}
+function showOperation(){
+  const line=currentOperation();
+  $("sheet-tool").textContent="Відлічуйте міліметри від лівого верхнього кута: вправо й униз. "+(line?.view||"");
+  $("sheet-lines").replaceChildren(...(line?[line]:[]).map(line=>{
+    const item=document.createElement("li");
+    item.textContent=`${line.tool}: ${line.instruction} Товщина ${line.width} мм. `+
+      (line.circle?`R${line.circle[2]} мм, Ø${2*line.circle[2]} мм на аркуші.`:
+      `(${physical(line.start)}) → (${physical(line.end)}) мм; довжина ${line.approximate?"≈":""}${line.length} мм.`)+
+      (line.angle!==null?` Напрям ${line.angle}° від горизонталі вправо.`:"")+
+      (line.model_length!==null&&!line.circle?` Довжина проєкції до масштабування: ${line.approximate?"≈":""}${line.model_length} мм.`:"")+
+      (line.approximate?` Опорні точки: ${line.points.map(p=>"("+physical(p)+")").join(", ")}`:"");
+    return item;
+  }));
+  redrawOverlay();
+}
+function redrawOverlay(){
+  const svg=$("sheet-preview").querySelector("svg");
+  if(!svg)return;
+  svg.querySelector(".manual-overlay")?.remove();
+  const group=element("g",{class:"manual-overlay","pointer-events":"none"});
+  const line=currentOperation();
+  if(line){
+    const attr={stroke:"#007d82","stroke-width":.65,fill:"none"};
+    if(line.circle)group.append(element("circle",{...attr,cx:line.circle[0],cy:line.circle[1],r:line.circle[2]}));
+    else group.append(element("polyline",{...attr,points:line.points.map(p=>p.join(",")).join(" ")}));
+  }
+  group.append(element("polyline",{stroke:"#be4200","stroke-width":.4,fill:"none",points:rulerPoints.map(p=>p.join(",")).join(" ")}));
+  for(const [cx,cy] of rulerPoints) group.append(element("circle",{cx,cy,r:1,fill:"#be4200"}));
+  svg.append(group);
+}
+async function sheetCall(name,args){
+  let response;
+  if (localViewer) {
+    const result = await fetch(location.pathname + "/sheet.json", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(args.options)
+    });
+    const data = await result.json();
+    if (!result.ok) throw new Error(data.error || "Не вдалося відкрити аркуш.");
+    response = {...data, structuredContent:task};
+  } else if (!bridgeReady && window.openai?.callTool) {
+    response = normalizeResult(await window.openai.callTool(name,args));
+  } else {
+    response = normalizeResult(await rpc("tools/call",{name,arguments:args}));
+  }
+  if(response?.isError) throw new Error(response.content?.[0]?.text||"Інструмент не завершив операцію.");
+  await accept(response);
+}
+async function generateSheet(){
+  if (!task || !sheetForm.reportValidity()) return;
+  const data=new FormData(sheetForm), options=Object.fromEntries(data);
+  options.views=data.getAll("views");
+  options.dimensions=data.has("dimensions");
+  options.helpers=data.get("helpers")===""?null:data.get("helpers")==="true";
+  for(const key of ["left","top","right","bottom","main_width","thin_width"]) options[key]=Number(options[key]);
+  $("sheet-notice").textContent="Компонування аркуша…";
+  try { await sheetCall("tutor_final_sheet",{task_id:task.task_id,options}); }
+  catch(error){
+    // Some hosts do not let a card call tools at all; the chat still can.
+    const blocked=/IPC|not available|bridge|not supported|timed? ?out/i.test(String(error?.message||error));
+    $("sheet-notice").textContent=blocked
+      ? "Застосунок не дозволив картці викликати інструмент. Напишіть у чаті: «Сформуй аркуш» — модель викличе tutor_final_sheet сама."
+      : error.message;
+  }
+}
+sheetForm.onsubmit=event=>{event.preventDefault(); void generateSheet();};
+$("generate-sheet").onclick=generateSheet;
+$("open-sheet").onclick=()=>{ $("sheet").hidden=false; render(); if(!sheetData)void generateSheet(); };
+$("close-sheet").onclick=()=>{$("sheet").hidden=true;render();};
+$("sheet-step").onchange=showManual;
+$("sheet-operation").onchange=showOperation;
+$("sheet-ruler").onchange=()=>{rulerPoints=[];$("sheet-measure").textContent="";redrawOverlay();};
+function downloadSheet(type){
+  if(!sheetData)return;
+  const content=type==="pdf"?Uint8Array.from(atob(sheetData.pdf),c=>c.charCodeAt(0)):sheetData.svg;
+  download(content,type==="pdf"?"application/pdf":"image/svg+xml","engineering-drawing."+type);
+}
+function download(content,mime,name){
+  const url=URL.createObjectURL(new Blob([content],{type:mime}));
+  const link=document.createElement("a");link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$("save-step").onclick=()=>{if(cadStep)download(Uint8Array.from(atob(cadStep),c=>c.charCodeAt(0)),"model/step","engineering-part.step");};
+$("save-pdf").onclick=()=>{
+  downloadSheet("pdf");
+  // In an app's sandbox a card's download may silently do nothing; the chat can save the file instead.
+  if(!localViewer) $("sheet-notice").textContent="Якщо PDF не завантажився, напишіть у чаті: «Збережи аркуш у PDF» — модель викличе tutor_save_sheet і назве шлях до файлу.";
+};
+$("save-svg").onclick=()=>downloadSheet("svg");
+$("print-sheet").onclick=()=>window.print();
+function readChatGPTGlobals(globals = window.openai) {
+  const result = normalizeResult(globals?.toolResponseMetadata, globals?.toolOutput);
+  if (result?.structuredContent?.task_id) void accept(result);
+  else if (!task?.scene) {
+    rememberScene(globals?.widgetState?.privateContent?.sceneRef);
+    rememberScene(globals?.toolInput);
+    if (sceneRef && globals?.callTool) waitForResult();
+  }
+}
+if (localViewer) {
+  fetch(location.pathname + "/result.json").then(response => {
+    if (!response.ok) throw new Error("Задача або її ревізія недоступна.");
+    return response.json();
+  }).then(accept).catch(error => {$("notice").textContent=error.message;});
+} else {
+window.addEventListener("openai:set_globals", event => {
+  if (event.detail?.globals) readChatGPTGlobals({...window.openai,...event.detail.globals});
+});
+let previousHeight;
+function notifyHeight() {
+  const height = Math.ceil(document.body.getBoundingClientRect().height);
+  if (height === previousHeight) return;
+  if (bridgeReady) post({method:"ui/notifications/size-changed",params:{height}});
+  else if (window.openai?.notifyIntrinsicHeight) window.openai.notifyIntrinsicHeight(height);
+  else return;
+  previousHeight = height;
+}
+new ResizeObserver(notifyHeight).observe(document.body);
+waitForResult(6500);
+readChatGPTGlobals();
+rpc("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"Інженерна графіка — точний рушій",version:"0.1.0"},
+  appCapabilities:{availableDisplayModes:["inline","fullscreen"]}}, 6500).then(response=>{
+  bridgeReady = true;
+  setHost(response?.hostContext||{});
+  post({method:"ui/notifications/initialized"});
+  previousHeight = undefined;
+  notifyHeight();
+  waitForResult();
+}).catch(scheduleRecovery);
+}
+</script>
+</body>
+</html>

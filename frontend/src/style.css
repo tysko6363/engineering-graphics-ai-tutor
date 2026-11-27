@@ -1,0 +1,63 @@
+:root{font-family:Manrope,system-ui,sans-serif;color:#173644;background:#f5f7f6;font-synthesis:none}*{box-sizing:border-box}body{margin:0}main{max-width:1240px;margin:auto;padding:28px 40px}header{display:flex;align-items:center;gap:24px;font-size:12px;padding-bottom:22px;border-bottom:1px solid #d9e2e2}.logo{font-size:26px;font-weight:800}.logo span{color:#07818b}.badge{margin-left:auto;padding:8px 12px;background:#e1efeb;border-radius:20px;white-space:nowrap}.intro{padding:50px 0 36px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#087e8b}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-2px;line-height:1.12;margin:18px 0}h1 em{font-style:normal;color:#087e8b}.intro>p:last-child{max-width:520px;color:#607682;line-height:1.7}.workspace{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}aside,.drawing{background:white;border:1px solid #dce5e5;border-radius:16px;overflow:hidden}aside{padding:26px}h2{font-size:15px;margin:0 0 20px}aside p,.steps p{font-size:14px;line-height:1.7;color:#607682}.coordinates{display:flex;gap:12px;margin:26px 0}label{font-size:12px;font-weight:700;min-width:0}input{width:100%;margin-top:9px;padding:12px;border:1px solid #cedcdd;border-radius:8px;font:inherit;color:#173644}button{border:0;border-radius:8px;background:#087e8b;color:white;padding:13px 20px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}form button{width:100%}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #e7a259;outline-offset:3px}.note{background:#f0f5f5;padding:16px;border-radius:8px;font-size:12px;line-height:1.8;color:#607682}.error{color:#a83929}.drawing-heading{padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}.drawing-heading h2{margin:0}.drawing-heading span{font-size:10px;color:#607682}svg{width:100%;display:block;max-height:530px;background:#f9fcfd}svg text{fill:#355363;font:13px system-ui}.steps{padding:20px 26px;min-height:200px;border-top:1px solid #e2eaea}.steps h3{margin:8px 0;font-size:18px}.navigation{display:flex;justify-content:space-between;margin-top:20px}.secondary{background:#eaf2f2;color:#173644}footer{font-size:11px;color:#70858e;padding:32px 0}@media(max-width:760px){main{padding:20px 16px}header{gap:12px}header>span:nth-child(2){display:none}.intro{padding:30px 0 24px}.workspace{grid-template-columns:1fr}.drawing-heading{padding:18px}.drawing-heading span{max-width:110px}aside{padding:22px}}
+
+.zoom-controls{display:flex;align-items:center;gap:10px;padding:0 20px 16px;flex-wrap:wrap}.zoom-controls output{min-width:44px;text-align:center;font-size:13px}.full-result{margin-top:12px;width:100%}.navigation{gap:12px}svg{touch-action:pan-y}
+
+.lesson-switch { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.geometry-workspace fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.geometry-workspace legend { padding: 0; font-size: 13px; font-weight: 700; }
+.geometry-workspace form > fieldset { display: grid; gap: 16px; }
+.geometry-workspace select {
+  display: block; width: 100%; margin-top: 8px; padding: 10px;
+  border: 1px solid #cedcdd; border-radius: 8px; background: white; color: inherit; font: inherit;
+}
+.geometry-workspace select:focus-visible { outline: 3px solid #e7a259; outline-offset: 3px; }
+.geometry-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.geometry-fields input { padding: 8px; }
+.geometry-workspace .navigation { flex-wrap: wrap; }
+.geometry-stroke { fill: none; stroke: #355363; stroke-width: 1.5; }
+.geometry-plane { fill: #8acbd433; stroke: #459aa5; stroke-dasharray: 5 4; }
+.geometry-result { stroke: #087e8b; stroke-width: 3; }
+.geometry-guide { stroke: #869fab; stroke-dasharray: 5 4; }
+.geometry-result-mark { fill: #087e8b; }
+.geometry-given-mark { fill: #355363; }
+.geometry-mark-label { paint-order: stroke; stroke: #f9fcfd; stroke-width: 3; }
+.geometry-axis { stroke: #b9cbd1; }
+.geometry-origin { fill: #607682; font-size: 11px; }
+
+.photo-panel { background: white; border: 1px solid #dce5e5; border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+.photo-panel h3 { font-size: 15px; }
+.photo-panel p, .photo-panel li { overflow-wrap: anywhere; }
+.photo-panel select { display: block; margin-top: 8px; max-width: 100%; padding: 8px; font: inherit; }
+.photo-preview { display: block; max-width: 100%; max-height: 300px; object-fit: contain; margin-top: 12px; }
+.photo-examples, .photo-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.photo-progress { margin-top: 16px; }
+.photo-transcription { white-space: pre-wrap; }
+.photo-crop { display: block; width: fit-content; position: relative; overflow: hidden; max-width: 100%; margin: 12px 0; }
+.photo-crop .photo-preview { margin: 0; }
+.photo-crop-active { touch-action: none; cursor: crosshair; }
+.photo-crop-box { position: absolute; pointer-events: none; border: 2px solid #087e8b; box-shadow: 0 0 0 100vmax #17364466; }
+.photo-crop-fields { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; border: 1px solid #cedcdd; }
+.photo-crop-fields label { width: min(130px, 100%); }
+.geometry-guide { fill: none; }
+.geometry-hidden { stroke-dasharray: 5 3; stroke-width: 1; }
+.geometry-center { stroke-dasharray: 12 3 2 3; stroke-width: 1; }
+.geometry-construction { stroke: #869fab; stroke-width: 1; }
+.geometry-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 20px; font-size: 11px; color: #46616d; }
+.geometry-workspace textarea {
+  display: block; width: 100%; margin-top: 8px; padding: 10px; resize: vertical;
+  border: 1px solid #cedcdd; border-radius: 8px; color: inherit; font: inherit;
+}
+
+.photo-consent { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+.photo-consent input { width: auto; margin: 0; }
+.drawing-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.drawing-comparison figure { margin: 0; padding: 8px; }
+.drawing-comparison img { display: block; max-width: 100%; max-height: 530px; object-fit: contain; }
+.comparison-controls { min-height: 0; }
+.photo-panel pre, .comparison-controls pre { max-height: 24rem; overflow: auto; background: #f1f5f5; padding: 12px; }
+@media (max-width: 650px) { .drawing-comparison { grid-template-columns: 1fr; } }
+
+.construction-turns { margin: 18px 0; max-height: 360px; overflow: auto; }
+.construction-turns > div { border-top: 1px solid #dce5e5; padding: 10px 0; overflow-wrap: anywhere; }
+.construction-turns p { white-space: pre-wrap; margin: 4px 0; }
+.construction-chat pre { overflow: auto; max-height: 24rem; }

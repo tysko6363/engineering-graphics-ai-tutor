@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "engineering-graphics-tutor": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/../../.venv/Scripts/python.exe",
+      "args": ["-m", "app.mcp_tutor", "--stdio"],
+      "env": {
+        "PYTHONPATH": "${CLAUDE_PLUGIN_ROOT}/../../backend"
+      }
+    }
+  }
+}

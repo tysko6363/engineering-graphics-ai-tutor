@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "engineering-graphics-ai-tutor"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+    "openai>=2,<3",
+    "pillow>=11,<13",
+    "python-dotenv>=1,<2",
+    "shapely>=2.1,<3",
+    "sympy>=1.13,<2",
+    "numpy>=1.26,<3",
+    "mcp>=1.30,<2",
+    "httpx>=0.27,<1",
+    "reportlab>=4,<5",
+    "pypdf>=5,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1", "jsonschema>=4.22,<5"]
+cad = ["cadquery>=2.8,<3"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+app = ["mcp_widget.html", "label_layout.js"]
+
+[tool.setuptools.packages.find]
+include = ["app", "app.*"]

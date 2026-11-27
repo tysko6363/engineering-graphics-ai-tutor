@@ -1,0 +1,14 @@
+{
+  "name": "engineering-graphics",
+  "owner": {
+    "name": "Rostyk"
+  },
+  "description": "Навчальний рушій інженерної графіки: точна геометрія в Python для Claude Code через MCP, без API-ключа.",
+  "plugins": [
+    {
+      "name": "engineering-graphics-tutor",
+      "source": "./plugins/engineering-graphics-tutor",
+      "description": "Детермінований розв'язувач інженерної графіки з перевіркою правок користувача. Без API-ключа."
+    }
+  ]
+}
